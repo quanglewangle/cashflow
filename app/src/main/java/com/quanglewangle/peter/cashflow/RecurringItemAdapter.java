@@ -581,12 +581,24 @@ public class RecurringItemAdapter extends RecyclerView.Adapter<RecyclerView.View
             ivh.subtitle.setText(entry.decayPerWeek != null
                     ? String.format(Locale.UK, "one-off — was £%.2f, −£%.2f/wk", entry.plannedAmount, entry.decayPerWeek)
                     : "one-off");
-            double amount = effectiveAmount(entry);
-            ivh.amount.setText(!Double.isNaN(amount)
-                    ? String.format(Locale.UK, "£%.2f", amount) : "—");
-            ivh.amount.setTextColor(Util.colorForAmount(ctx, entry.itemType, false));
+            // A card-tagged one-off is left out of the running balance (it's
+            // folded into the card's bill -- see effectiveAmount), but its own
+            // amount is still shown, greyed like a card-charged recurring item.
+            double amount = entry.effectiveAmount;
+            boolean entryPaidByCard = entry.creditCardId != null;
+            ivh.amount.setText(String.format(Locale.UK, "£%.2f", amount));
+            ivh.amount.setTextColor(Util.colorForAmount(ctx, entry.itemType, entryPaidByCard));
             Util.applyHighlight(ivh.itemView, ivh.defaultBackground, entry.name, entry.itemType);
-            ivh.cardIcon.setVisibility(View.GONE);
+            if (entryPaidByCard) {
+                ivh.cardIcon.setVisibility(View.VISIBLE);
+                android.graphics.drawable.Drawable d =
+                        androidx.core.graphics.drawable.DrawableCompat.wrap(
+                                ctx.getDrawable(R.drawable.ic_cards)).mutate();
+                androidx.core.graphics.drawable.DrawableCompat.setTint(d, ctx.getColor(R.color.incurred));
+                ivh.cardIcon.setImageDrawable(d);
+            } else {
+                ivh.cardIcon.setVisibility(View.GONE);
+            }
             ivh.itemView.setOnClickListener(onEntryClick != null
                     ? v -> onEntryClick.onClick(entry) : null);
         }
